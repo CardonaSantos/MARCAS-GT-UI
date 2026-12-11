@@ -1,5 +1,6 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { formatMoney } from "@/features/common/formatters/value.formatters";
 import type { OrderDetail } from "@/features/pedidos/api/order.types";
 
 export type PickingPaperFormat = "A4" | "LETTER";
@@ -58,12 +59,12 @@ const styles = StyleSheet.create({
     minHeight: 29,
   },
   code: {
-    width: "21%",
+    width: "16%",
     paddingRight: 5,
     fontSize: 10,
   },
   product: {
-    width: "46%",
+    width: "36%",
     paddingRight: 7,
   },
   name: {
@@ -76,15 +77,53 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   requested: {
-    width: "13%",
+    width: "9%",
     textAlign: "center",
     fontSize: 10,
   },
-  pending: {
-    width: "13%",
-    textAlign: "center",
-    fontSize: 11,
+  unitPrice: {
+    width: "15%",
+    textAlign: "right",
+    paddingRight: 6,
+    fontSize: 10,
+  },
+  lineTotal: {
+    width: "17%",
+    alignItems: "flex-end",
+    paddingRight: 6,
+  },
+  lineTotalText: {
+    fontSize: 10,
     fontFamily: "Helvetica-Bold",
+    textAlign: "right",
+  },
+  lineDiscount: {
+    fontSize: 8,
+    marginTop: 2,
+    textAlign: "right",
+  },
+  totals: {
+    marginTop: 8,
+    marginLeft: "auto",
+    width: "45%",
+  },
+  totalsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 10,
+    paddingVertical: 2,
+    paddingRight: 6,
+  },
+  grandTotalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 11.5,
+    fontFamily: "Helvetica-Bold",
+    borderTopWidth: 0.8,
+    borderColor: "#222222",
+    marginTop: 3,
+    paddingTop: 4,
+    paddingRight: 6,
   },
   check: {
     width: "7%",
@@ -128,6 +167,11 @@ function dateInGuatemala(value: string | null | undefined) {
   }).format(date);
 }
 
+function hasAmount(value: string | null | undefined) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0;
+}
+
 export function OrderPickingPdfDocument({ order, format }: Props) {
   return (
     <Document
@@ -147,9 +191,14 @@ export function OrderPickingPdfDocument({ order, format }: Props) {
           <Text style={[styles.headerText, styles.code]}>CÓDIGO</Text>
           <Text style={[styles.headerText, styles.product]}>PRODUCTO</Text>
 
-          <Text style={[styles.headerText, styles.pending]}>PEDIDA</Text>
-
-          <Text style={[styles.headerText, styles.check]}>REV.</Text>
+          <Text style={[styles.headerText, styles.requested]}>PEDIDA</Text>
+          <Text style={[styles.headerText, styles.unitPrice]}>P. UNIT.</Text>
+          <Text style={[styles.headerText, styles.lineTotal, { textAlign: "right" }]}>
+            SUBTOTAL
+          </Text>
+          <Text style={[styles.headerText, styles.check, { textAlign: "center" }]}>
+            REV.
+          </Text>
         </View>
 
         {order.detalles.map((line) => (
@@ -164,11 +213,37 @@ export function OrderPickingPdfDocument({ order, format }: Props) {
               ) : null}
             </View>
             <Text style={styles.requested}>{line.cantidadSolicitada}</Text>
+            <Text style={styles.unitPrice}>{formatMoney(line.precioUnitario)}</Text>
+            <View style={styles.lineTotal}>
+              <Text style={styles.lineTotalText}>{formatMoney(line.subtotal)}</Text>
+              {hasAmount(line.descuento) ? (
+                <Text style={styles.lineDiscount}>
+                  Desc. -{formatMoney(line.descuento)}
+                </Text>
+              ) : null}
+            </View>
             <View style={styles.check}>
               <View style={styles.checkbox} />
             </View>
           </View>
         ))}
+
+        <View style={styles.totals} wrap={false}>
+          <View style={styles.totalsRow}>
+            <Text>Subtotal</Text>
+            <Text>{formatMoney(order.subtotal)}</Text>
+          </View>
+          {hasAmount(order.descuentoTotal) ? (
+            <View style={styles.totalsRow}>
+              <Text>Descuento</Text>
+              <Text>-{formatMoney(order.descuentoTotal)}</Text>
+            </View>
+          ) : null}
+          <View style={styles.grandTotalRow}>
+            <Text>Total</Text>
+            <Text>{formatMoney(order.total)}</Text>
+          </View>
+        </View>
 
         {order.observaciones ? (
           <View>
