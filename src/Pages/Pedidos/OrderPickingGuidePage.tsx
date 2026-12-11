@@ -5,6 +5,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { FeaturePageHeader } from "@/features/common/components/feature-page-header";
+import { formatMoney } from "@/features/common/formatters/value.formatters";
 import { getReturnRoute } from "@/features/common/navigation/route-state";
 import { useOrder } from "@/features/pedidos/api/order.queries";
 import {
@@ -231,12 +232,35 @@ export default function OrderPickingGuidePage() {
                           <span className="min-w-0 break-all">{line.producto.codigo || "—"}</span>
                           <div className="min-w-0">
                             <p className="font-semibold">{line.producto.nombre}</p>
+                            <p className="mt-1 text-[11px]">
+                              P. unit. {formatMoney(line.precioUnitario)} · Subtotal{" "}
+                              <strong>{formatMoney(line.subtotal)}</strong>
+                              {Number(line.descuento) > 0
+                                ? " (desc. -" + formatMoney(line.descuento) + ")"
+                                : null}
+                            </p>
                             {line.observaciones ? <p className="mt-1 text-[11px]">Nota: {line.observaciones}</p> : null}
                           </div>
                           <span className="text-center">{line.cantidadSolicitada}</span>
                           <span className="text-center font-bold">{line.cantidadPendienteDespacho}</span>
                         </div>
                       ))}
+                    </div>
+                    <div className="ml-auto mt-3 w-full max-w-[220px] text-xs">
+                      <div className="flex justify-between py-0.5">
+                        <span>Subtotal</span>
+                        <span>{formatMoney(order.subtotal)}</span>
+                      </div>
+                      {Number(order.descuentoTotal) > 0 ? (
+                        <div className="flex justify-between py-0.5">
+                          <span>Descuento</span>
+                          <span>-{formatMoney(order.descuentoTotal)}</span>
+                        </div>
+                      ) : null}
+                      <div className="mt-1 flex justify-between border-t border-black pt-1 text-sm font-bold">
+                        <span>Total</span>
+                        <span>{formatMoney(order.total)}</span>
+                      </div>
                     </div>
                     {order.observaciones ? (
                       <p className="mt-3 text-xs"><strong>Observaciones:</strong> {order.observaciones}</p>
